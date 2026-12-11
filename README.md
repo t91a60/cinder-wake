@@ -8,9 +8,11 @@ Scores stay in this browser.
 
 The GitHub Actions workflow builds the game, plays a short round (strafe left, strafe right, fire), then publishes it to GitHub Pages.
 
-After the first green run the game is at:
+After the Pages source is set to **GitHub Actions**, a green **Play** run publishes the game here:
 
 https://t91a60.github.io/cinder-wake/
+
+That switch is under [Settings → Pages](https://github.com/t91a60/cinder-wake/settings/pages). Pick **GitHub Actions**, then re-run **Play**. The connected GitHub app cannot flip that setting itself.
 
 Run it again any time from the **Actions** tab with **Play** → **Run workflow**.
 
