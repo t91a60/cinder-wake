@@ -1,0 +1,5 @@
+node_modules/
+dist-pages/
+screenshots/
+.DS_Store
+*.log

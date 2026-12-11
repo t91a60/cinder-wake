@@ -1,0 +1,81 @@
+name: Play
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: cinder-wake-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+        env:
+          PAGES_BASE: /${{ github.event.repository.name }}/
+
+      - name: Start preview
+        run: npm run preview > preview.log 2>&1 &
+        env:
+          PAGES_BASE: /${{ github.event.repository.name }}/
+
+      - name: Wait for the game
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf "http://127.0.0.1:8080/${{ github.event.repository.name }}/" >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat preview.log
+          exit 1
+
+      - name: Play a round
+        run: node scripts/actions-play.mjs
+        env:
+          PLAY_URL: http://127.0.0.1:8080/${{ github.event.repository.name }}/
+
+      - name: Save the play screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-screenshot
+          path: screenshots/actions-play.png
+          if-no-files-found: ignore
+
+      - name: Upload Pages site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-pages
+
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
